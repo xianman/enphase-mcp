@@ -1,0 +1,9 @@
+.env
+tokens.json
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+keepalive.log
+keepalive.launchd.log
+
