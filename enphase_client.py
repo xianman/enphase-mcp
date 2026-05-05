@@ -54,15 +54,22 @@ class EnphaseClient:
         self._tokens = response.json()
         self._save_tokens()
 
-    def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        """GET an API endpoint, refreshing the token on 401 once before failing."""
+    def _request(
+        self,
+        method: str,
+        path: str,
+        params: dict[str, Any] | None = None,
+        json_body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         params = {"key": self.api_key, **(params or {})}
         url = f"{API_BASE}{path}"
 
         for attempt in range(2):
-            response = httpx.get(
+            response = httpx.request(
+                method,
                 url,
                 params=params,
+                json=json_body,
                 headers={"Authorization": f"Bearer {self._tokens['access_token']}"},
                 timeout=30.0,
             )
@@ -70,9 +77,30 @@ class EnphaseClient:
                 self._refresh_tokens()
                 continue
             response.raise_for_status()
+            if not response.content:
+                return {}
             return response.json()
 
         raise RuntimeError("Unreachable")
+
+    def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self._request("GET", path, params=params)
+
+    def put(
+        self,
+        path: str,
+        json_body: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        return self._request("PUT", path, params=params, json_body=json_body)
+
+    def post(
+        self,
+        path: str,
+        json_body: dict[str, Any] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        return self._request("POST", path, params=params, json_body=json_body)
 
     def require_system_id(self) -> str:
         if not self.system_id:
